@@ -53,19 +53,33 @@ To build and deploy the frontend:
     cd frontend-admin
     ```
 
-2.  Install dependencies:
+2.  Create `.env` from the template and point it at your API and short-link
+    domains. Vite reads these at build time (and when the dev server starts);
+    without `VITE_API_BASE_URL`, API calls go to the frontend's own server and
+    fail with 404.
+
+    ```bash
+    cp .env.example .env
+    ```
+
+    | Variable              | Local default           | Meaning                                  |
+    | --------------------- | ----------------------- | ---------------------------------------- |
+    | `VITE_API_BASE_URL`   | `http://localhost:8001` | API domain (nginx port 8001)             |
+    | `VITE_SHORT_BASE_URL` | `http://localhost:8002` | Short-link domain shown and copied in UI |
+
+3.  Install dependencies:
 
     ```bash
     npm install
     ```
 
-3.  Build the project:
+4.  Build the project (or run `npm run dev` for local development):
 
     ```bash
     npm run build
     ```
 
-4.  Serve the `dist` directory using your preferred web server (e.g., Nginx, Apache, Caddy, or a simple static file server).
+5.  Serve the `dist` directory using your preferred web server (e.g., Nginx, Apache, Caddy, or a simple static file server).
 
     Example using `serve`:
 
