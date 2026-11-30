@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -42,6 +43,11 @@ func Load() (*Config, error) {
 		isProduction = false
 	}
 
+	redirectDomain, err := loadRedirectDomain(isProduction)
+	if err != nil {
+		return nil, err
+	}
+
 	allowOriginsRaw := getEnv("ALLOW_ORIGINS", "")
 	var allowOrigins []string
 	if allowOriginsRaw != "" {
@@ -57,13 +63,33 @@ func Load() (*Config, error) {
 		TestDatabaseDSN: buildDSN(getEnv("POSTGRES_TEST_DB", "linkhub_test")),
 		IsProduction:    isProduction,
 		AllowOrigins:    allowOrigins,
-		RedirectDomain:  getEnv("REDIRECT_DOMAIN", "localhost:8003"),
+		RedirectDomain:  redirectDomain,
 		PprofAddr:       getEnv("PPROF_ADDR", ""),
 		DBMaxConns:      int32(getEnvInt("POSTGRES_MAX_CONNS", 25)),
 		DBMinConns:      int32(getEnvInt("POSTGRES_MIN_CONNS", 5)),
 		CacheSize:       getEnvInt("REDIRECT_CACHE_SIZE", 100000),
 		CacheTTL:        getEnvDuration("REDIRECT_CACHE_TTL", 60*time.Second),
 	}, nil
+}
+
+// loadRedirectDomain reads REDIRECT_DOMAIN, the short-link host (with an
+// optional port, e.g. "s.example.com" or "localhost:8002"). Links whose target
+// is this host are rejected because they would redirect back to the shortener.
+// In development it defaults to the local redirect port; in production it must
+// be set, since a wrong value silently disables that check.
+func loadRedirectDomain(isProduction bool) (string, error) {
+	value, ok := os.LookupEnv("REDIRECT_DOMAIN")
+	value = strings.TrimSpace(value)
+	if !ok && !isProduction {
+		return "localhost:8002", nil
+	}
+	if value == "" {
+		return "", errors.New("REDIRECT_DOMAIN must be set to the short link host (e.g. s.example.com)")
+	}
+	if strings.Contains(value, "/") {
+		return "", fmt.Errorf("REDIRECT_DOMAIN must be a host such as s.example.com, without scheme or path (got %q)", value)
+	}
+	return value, nil
 }
 
 func buildDSN(dbName string) string {

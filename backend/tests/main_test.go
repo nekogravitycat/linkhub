@@ -32,7 +32,12 @@ func runTestMain(m *testing.M) error {
 
 	ctx := context.Background()
 
-	// 1. Get Test DB Configuration
+	// 1. Get Test DB Configuration. The tests only need the database settings;
+	// supply REDIRECT_DOMAIN so config.Load does not reject a bare environment
+	// (APP_ENV defaults to production, where it is required).
+	if _, ok := os.LookupEnv("REDIRECT_DOMAIN"); !ok {
+		os.Setenv("REDIRECT_DOMAIN", "localhost:8002")
+	}
 	cfg, err := config.Load()
 	if err != nil {
 		return fmt.Errorf("failed to load config: %w", err)

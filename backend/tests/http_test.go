@@ -109,7 +109,7 @@ func TestHTTP_CreateLink(t *testing.T) {
 		r.ServeHTTP(w, req)
 
 		assert.Equal(t, http.StatusBadRequest, w.Code)
-		assert.Contains(t, w.Body.String(), "target url cannot contain redirect domain")
+		assert.Contains(t, w.Body.String(), "target url cannot point to the short link domain")
 	})
 }
 
@@ -324,7 +324,7 @@ func TestHTTP_UpdateLink(t *testing.T) {
 		r.ServeHTTP(w, req)
 
 		assert.Equal(t, http.StatusBadRequest, w.Code)
-		assert.Contains(t, w.Body.String(), "target url cannot contain redirect domain")
+		assert.Contains(t, w.Body.String(), "target url cannot point to the short link domain")
 	})
 }
 

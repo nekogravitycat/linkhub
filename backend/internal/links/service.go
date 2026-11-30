@@ -3,14 +3,13 @@ package links
 import (
 	"context"
 	"errors"
-	"strings"
 
 	"github.com/nekogravitycat/linkhub/internal/pkg/password"
 )
 
 var (
 	ErrSlugTaken     = errors.New("slug already taken")
-	ErrRedirectLoop  = errors.New("target url cannot contain redirect domain")
+	ErrRedirectLoop  = errors.New("target url cannot point to the short link domain")
 	ErrWrongPassword = errors.New("wrong password")
 )
 
@@ -45,7 +44,7 @@ func NewService(repo Repository, redirectDomain string) Service {
 }
 
 func (s *service) Create(ctx context.Context, slug, url, plainPassword string) error {
-	if strings.Contains(url, s.redirectDomain) {
+	if pointsToRedirectDomain(url, s.redirectDomain) {
 		return ErrRedirectLoop
 	}
 
@@ -77,7 +76,7 @@ func (s *service) Update(ctx context.Context, slug string, url *string, isActive
 	}
 
 	if url != nil {
-		if strings.Contains(*url, s.redirectDomain) {
+		if pointsToRedirectDomain(*url, s.redirectDomain) {
 			return ErrRedirectLoop
 		}
 		link.URL = *url
