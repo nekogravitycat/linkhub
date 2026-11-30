@@ -25,7 +25,7 @@ func TestLinksRepository(t *testing.T) {
 		url := "https://google.com"
 
 		// Create
-		err := repo.Create(ctx, slug, url)
+		err := repo.Create(ctx, slug, url, "")
 		require.NoError(t, err)
 
 		// Get
@@ -41,7 +41,7 @@ func TestLinksRepository(t *testing.T) {
 		slug := "test-update"
 		url := "https://original.com"
 
-		err := repo.Create(ctx, slug, url)
+		err := repo.Create(ctx, slug, url, "")
 		require.NoError(t, err)
 
 		link, err := repo.GetBySlug(ctx, slug)
@@ -67,7 +67,7 @@ func TestLinksRepository(t *testing.T) {
 		slug := "test-delete"
 		url := "https://todelete.com"
 
-		err := repo.Create(ctx, slug, url)
+		err := repo.Create(ctx, slug, url, "")
 		require.NoError(t, err)
 
 		// Delete
@@ -84,10 +84,10 @@ func TestLinksRepository(t *testing.T) {
 		slug2 := "list-2"
 
 		// We use require.NoError for setup steps to fail fast if setup fails
-		require.NoError(t, repo.Create(ctx, slug1, "http://1.com"))
+		require.NoError(t, repo.Create(ctx, slug1, "http://1.com", ""))
 
 		time.Sleep(time.Millisecond * 10)
-		require.NoError(t, repo.Create(ctx, slug2, "http://2.com"))
+		require.NoError(t, repo.Create(ctx, slug2, "http://2.com", ""))
 
 		list, total, err := repo.List(ctx, links.ListOptions{})
 		require.NoError(t, err)
@@ -112,16 +112,16 @@ func TestLinksRepository(t *testing.T) {
 		p := "search-" + time.Now().Format("150405")
 
 		// 1. Active, matches keyword
-		_ = repo.Create(ctx, p+"-apple", "http://apple.com")
+		_ = repo.Create(ctx, p+"-apple", "http://apple.com", "")
 
 		// 2. Inactive, matches keyword
-		_ = repo.Create(ctx, p+"-banana", "http://banana.com")
+		_ = repo.Create(ctx, p+"-banana", "http://banana.com", "")
 		l, _ := repo.GetBySlug(ctx, p+"-banana")
 		l.IsActive = false
 		_ = repo.Update(ctx, l)
 
 		// 3. Active, no match
-		_ = repo.Create(ctx, p+"-carrot", "http://carrot.com")
+		_ = repo.Create(ctx, p+"-carrot", "http://carrot.com", "")
 
 		// Test Keyword Search (should find apple and banana)
 		list, total, err := repo.List(ctx, links.ListOptions{
@@ -170,9 +170,9 @@ func TestLinksRepository(t *testing.T) {
 
 	t.Run("SQL Escaping and Strict Sorting", func(t *testing.T) {
 		p := "esc-" + time.Now().Format("150405")
-		_ = repo.Create(ctx, p+"-100%", "http://100.com")
-		_ = repo.Create(ctx, p+"-10_0", "http://10_0.com")
-		_ = repo.Create(ctx, p+"-normal", "http://normal.com")
+		_ = repo.Create(ctx, p+"-100%", "http://100.com", "")
+		_ = repo.Create(ctx, p+"-10_0", "http://10_0.com", "")
+		_ = repo.Create(ctx, p+"-normal", "http://normal.com", "")
 
 		// Search for "%" literal
 		// Should match ONLY the link with % in its slug
@@ -208,9 +208,9 @@ func TestLinksRepository(t *testing.T) {
 
 		// Strict Sorting Check
 		// Create known sortable items
-		_ = repo.Create(ctx, p+"-aaa", "http://aaa.com")
-		_ = repo.Create(ctx, p+"-bbb", "http://bbb.com")
-		_ = repo.Create(ctx, p+"-ccc", "http://ccc.com")
+		_ = repo.Create(ctx, p+"-aaa", "http://aaa.com", "")
+		_ = repo.Create(ctx, p+"-bbb", "http://bbb.com", "")
+		_ = repo.Create(ctx, p+"-ccc", "http://ccc.com", "")
 
 		listSort, _, err := repo.List(ctx, links.ListOptions{
 			Keyword: p + "-",

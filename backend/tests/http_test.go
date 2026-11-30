@@ -59,7 +59,7 @@ func TestHTTP_CreateLink(t *testing.T) {
 	t.Run("Duplicate Slug", func(t *testing.T) {
 		slug := "http-dup-" + time.Now().Format("150405000000")
 		// Setup existing
-		_ = links.NewRepository(testPool).Create(ctx, slug, "https://1.com")
+		_ = links.NewRepository(testPool).Create(ctx, slug, "https://1.com", "")
 
 		reqBody := map[string]string{
 			"slug": slug,
@@ -124,7 +124,7 @@ func TestHTTP_GetLink(t *testing.T) {
 
 	t.Run("Success", func(t *testing.T) {
 		slug := "http-get-" + time.Now().Format("150405000000")
-		_ = repo.Create(ctx, slug, "https://get.com")
+		_ = repo.Create(ctx, slug, "https://get.com", "")
 
 		w := httptest.NewRecorder()
 		req, _ := http.NewRequest("GET", "/links/"+slug, nil)
@@ -155,7 +155,7 @@ func TestHTTP_Redirect(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		slug := "http-redir-" + time.Now().Format("150405000000")
 		target := "https://example.org"
-		_ = repo.Create(ctx, slug, target)
+		_ = repo.Create(ctx, slug, target, "")
 
 		w := httptest.NewRecorder()
 		req, _ := http.NewRequest("GET", "/redirect/"+slug, nil)
@@ -168,7 +168,7 @@ func TestHTTP_Redirect(t *testing.T) {
 	t.Run("HEAD Success", func(t *testing.T) {
 		slug := "http-head-" + time.Now().Format("150405000000")
 		target := "https://example.org"
-		_ = repo.Create(ctx, slug, target)
+		_ = repo.Create(ctx, slug, target, "")
 
 		w := httptest.NewRecorder()
 		req, _ := http.NewRequest("HEAD", "/redirect/"+slug, nil)
@@ -191,7 +191,7 @@ func TestHTTP_Redirect(t *testing.T) {
 		slug := "http-inactive-" + time.Now().Format("150405000000")
 		// Manually create inactive link since repo create defaults to true
 		// We use Update to set it inactive
-		err := repo.Create(ctx, slug, "http://foo.com")
+		err := repo.Create(ctx, slug, "http://foo.com", "")
 		require.NoError(t, err)
 
 		link, err := repo.GetBySlug(ctx, slug)
@@ -220,7 +220,7 @@ func TestHTTP_UpdateLink(t *testing.T) {
 
 	t.Run("Success Full Update", func(t *testing.T) {
 		slug := "http-update-" + time.Now().Format("150405000000")
-		_ = repo.Create(ctx, slug, "http://old.com")
+		_ = repo.Create(ctx, slug, "http://old.com", "")
 
 		reqBody := map[string]interface{}{
 			"url":       "http://new.com",
@@ -242,7 +242,7 @@ func TestHTTP_UpdateLink(t *testing.T) {
 
 	t.Run("Success Partial Update (IsActive Only)", func(t *testing.T) {
 		slug := "http-partial-" + time.Now().Format("150405000000")
-		_ = repo.Create(ctx, slug, "http://keep-me.com")
+		_ = repo.Create(ctx, slug, "http://keep-me.com", "")
 
 		// Only send is_active
 		reqBody := map[string]any{
@@ -278,7 +278,7 @@ func TestHTTP_UpdateLink(t *testing.T) {
 
 	t.Run("Invalid URL", func(t *testing.T) {
 		slug := "http-update-bad-" + time.Now().Format("150405000000")
-		_ = repo.Create(ctx, slug, "http://valid.com")
+		_ = repo.Create(ctx, slug, "http://valid.com", "")
 
 		reqBody := map[string]any{
 			"url":       "not-a-valid-url",
@@ -295,7 +295,7 @@ func TestHTTP_UpdateLink(t *testing.T) {
 
 	t.Run("Empty URL in Update", func(t *testing.T) {
 		slug := "http-update-empty-" + time.Now().Format("150405000000")
-		_ = repo.Create(ctx, slug, "http://valid.com")
+		_ = repo.Create(ctx, slug, "http://valid.com", "")
 
 		// Sending empty string for URL should fail
 		reqBody := map[string]any{
@@ -312,7 +312,7 @@ func TestHTTP_UpdateLink(t *testing.T) {
 
 	t.Run("Update to Redirect Domain Loop", func(t *testing.T) {
 		slug := "http-update-loop-" + time.Now().Format("150405000000")
-		_ = repo.Create(ctx, slug, "http://valid.com")
+		_ = repo.Create(ctx, slug, "http://valid.com", "")
 
 		reqBody := map[string]any{
 			"url": "http://localhost:8003/loop",
@@ -339,7 +339,7 @@ func TestHTTP_DeleteLink(t *testing.T) {
 
 	t.Run("Success", func(t *testing.T) {
 		slug := "http-del-" + time.Now().Format("150405000000")
-		_ = repo.Create(ctx, slug, "http://bye.com")
+		_ = repo.Create(ctx, slug, "http://bye.com", "")
 
 		w := httptest.NewRecorder()
 		req, _ := http.NewRequest("DELETE", "/links/"+slug, nil)
@@ -376,9 +376,9 @@ func TestHTTP_ListLinks(t *testing.T) {
 	slugB := "b-slug-" + time.Now().Format("150405")
 	slugC := "c-slug-" + time.Now().Format("150405")
 
-	_ = repo.Create(ctx, slugA, "https://a.com")
-	_ = repo.Create(ctx, slugC, "https://c.com") // Created second, C
-	_ = repo.Create(ctx, slugB, "https://b.com") // Created third, B
+	_ = repo.Create(ctx, slugA, "https://a.com", "")
+	_ = repo.Create(ctx, slugC, "https://c.com", "") // Created second, C
+	_ = repo.Create(ctx, slugB, "https://b.com", "") // Created third, B
 
 	// By default (created_at DESC): B, C, A
 

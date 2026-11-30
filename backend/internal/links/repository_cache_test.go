@@ -20,11 +20,11 @@ func newFakeRepo() *fakeRepo {
 	return &fakeRepo{links: map[string]*Link{}}
 }
 
-func (f *fakeRepo) Create(ctx context.Context, slug, url string) error {
+func (f *fakeRepo) Create(ctx context.Context, slug, url, passwordHash string) error {
 	if _, ok := f.links[slug]; ok {
 		return ErrSlugTaken
 	}
-	f.links[slug] = &Link{Slug: slug, URL: url, IsActive: true}
+	f.links[slug] = &Link{Slug: slug, URL: url, IsActive: true, PasswordHash: passwordHash}
 	return nil
 }
 
@@ -62,7 +62,7 @@ func (f *fakeRepo) List(ctx context.Context, opts ListOptions) ([]*Link, int64, 
 func TestCachedRepository_GetCachesPositiveLookups(t *testing.T) {
 	ctx := context.Background()
 	fake := newFakeRepo()
-	require.NoError(t, fake.Create(ctx, "abc", "https://example.com"))
+	require.NoError(t, fake.Create(ctx, "abc", "https://example.com", ""))
 
 	repo := NewCachedRepository(fake, 100, time.Minute)
 
@@ -93,7 +93,7 @@ func TestCachedRepository_DoesNotCacheMisses(t *testing.T) {
 func TestCachedRepository_UpdateInvalidates(t *testing.T) {
 	ctx := context.Background()
 	fake := newFakeRepo()
-	require.NoError(t, fake.Create(ctx, "abc", "https://old.example"))
+	require.NoError(t, fake.Create(ctx, "abc", "https://old.example", ""))
 	repo := NewCachedRepository(fake, 100, time.Minute)
 
 	_, err := repo.GetBySlug(ctx, "abc") // fill cache
@@ -111,7 +111,7 @@ func TestCachedRepository_UpdateInvalidates(t *testing.T) {
 func TestCachedRepository_DeleteInvalidates(t *testing.T) {
 	ctx := context.Background()
 	fake := newFakeRepo()
-	require.NoError(t, fake.Create(ctx, "abc", "https://example.com"))
+	require.NoError(t, fake.Create(ctx, "abc", "https://example.com", ""))
 	repo := NewCachedRepository(fake, 100, time.Minute)
 
 	_, err := repo.GetBySlug(ctx, "abc") // fill cache
@@ -126,7 +126,7 @@ func TestCachedRepository_DeleteInvalidates(t *testing.T) {
 func TestCachedRepository_TTLExpiry(t *testing.T) {
 	ctx := context.Background()
 	fake := newFakeRepo()
-	require.NoError(t, fake.Create(ctx, "abc", "https://example.com"))
+	require.NoError(t, fake.Create(ctx, "abc", "https://example.com", ""))
 	repo := NewCachedRepository(fake, 100, 50*time.Millisecond)
 
 	_, err := repo.GetBySlug(ctx, "abc")
@@ -142,7 +142,7 @@ func TestCachedRepository_TTLExpiry(t *testing.T) {
 func TestCachedRepository_ReturnedLinkIsNotShared(t *testing.T) {
 	ctx := context.Background()
 	fake := newFakeRepo()
-	require.NoError(t, fake.Create(ctx, "abc", "https://example.com"))
+	require.NoError(t, fake.Create(ctx, "abc", "https://example.com", ""))
 	repo := NewCachedRepository(fake, 100, time.Minute)
 
 	first, err := repo.GetBySlug(ctx, "abc")

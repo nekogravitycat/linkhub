@@ -9,6 +9,11 @@ import (
 	"github.com/nekogravitycat/linkhub/internal/links"
 )
 
+// UnlockPagePath is where the public frontend (frontend/) serves its password
+// form on the redirect domain. The "/_/" prefix can never collide with a slug,
+// because slugs cannot contain "/".
+const UnlockPagePath = "/_/unlock/"
+
 type Handler struct {
 	service links.Service
 }
@@ -46,7 +51,87 @@ func (h *Handler) Redirect(c *gin.Context) {
 		return
 	}
 
+	if link.IsLocked() {
+		// Send the visitor to the frontend's password form. The target URL is
+		// only ever revealed by a successful Unlock.
+		c.Header("Cache-Control", "no-store")
+		c.Redirect(http.StatusFound, UnlockPagePath+link.Slug)
+		return
+	}
+
 	c.Redirect(http.StatusFound, link.URL)
+}
+
+// Public: Unlock a password-protected link. Called by the frontend's password
+// form with a JSON body; responds with the target URL on success.
+func (h *Handler) Unlock(c *gin.Context) {
+	// Cache nothing: a cached success would hand the target to anyone.
+	c.Header("Cache-Control", "no-store")
+
+	var uri BySlug
+	if err := c.ShouldBindUri(&uri); err != nil {
+		c.JSON(http.StatusNotFound, errorBody("link not found"))
+		return
+	}
+
+	if err := ValidateSlug(uri.Slug); err != nil {
+		c.JSON(http.StatusNotFound, errorBody("link not found"))
+		return
+	}
+
+	// Require a real JSON content type. Browsers cannot send one cross-site
+	// without a CORS preflight, so other sites cannot drive this endpoint
+	// through a visitor's browser the way they could a plain HTML form.
+	if c.ContentType() != "application/json" {
+		c.JSON(http.StatusUnsupportedMediaType, errorBody("content type must be application/json"))
+		return
+	}
+
+	var req UnlockRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, errorBody("invalid request body"))
+		return
+	}
+
+	link, err := h.service.Get(c.Request.Context(), uri.Slug)
+	if err == nil && !link.IsActive {
+		err = links.ErrLinkNotFound
+	}
+	if err == nil && link.IsLocked() {
+		link, err = h.service.Unlock(c.Request.Context(), uri.Slug, req.Password)
+	}
+
+	switch {
+	case err == nil:
+		c.JSON(http.StatusOK, UnlockResponse{URL: link.URL})
+	case errors.Is(err, links.ErrWrongPassword):
+		c.JSON(http.StatusUnauthorized, errorBody("incorrect password"))
+	case errors.Is(err, links.ErrLinkNotFound):
+		c.JSON(http.StatusNotFound, errorBody("link not found"))
+	default:
+		log.Printf("internal server error while unlocking: %v", err)
+		c.JSON(http.StatusInternalServerError, errorBody("internal server error"))
+	}
+}
+
+func (h *Handler) toResponse(link *links.Link) *LinkResponse {
+	resp := &LinkResponse{
+		ID:        link.ID,
+		Slug:      link.Slug,
+		URL:       link.URL,
+		IsActive:  link.IsActive,
+		IsLocked:  link.IsLocked(),
+		CreatedAt: link.CreatedAt,
+		UpdatedAt: link.UpdatedAt,
+	}
+	if resp.IsLocked {
+		f := h.service.UnlockFailures(link.Slug)
+		resp.FailedUnlocks24h = f.Count
+		if f.Count > 0 {
+			resp.LastFailedUnlockAt = &f.LastAt
+		}
+	}
+	return resp
 }
 
 // Private: List
@@ -81,14 +166,7 @@ func (h *Handler) List(c *gin.Context) {
 	}
 
 	for _, link := range list {
-		response.Links = append(response.Links, &LinkResponse{
-			ID:        link.ID,
-			Slug:      link.Slug,
-			URL:       link.URL,
-			IsActive:  link.IsActive,
-			CreatedAt: link.CreatedAt,
-			UpdatedAt: link.UpdatedAt,
-		})
+		response.Links = append(response.Links, h.toResponse(link))
 	}
 
 	c.JSON(http.StatusOK, response)
@@ -117,7 +195,7 @@ func (h *Handler) Get(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, link)
+	c.JSON(http.StatusOK, h.toResponse(link))
 }
 
 // Private: Create
@@ -133,7 +211,7 @@ func (h *Handler) Create(c *gin.Context) {
 		return
 	}
 
-	err := h.service.Create(c.Request.Context(), req.Slug, req.URL)
+	err := h.service.Create(c.Request.Context(), req.Slug, req.URL, req.Password)
 	if err != nil {
 		if errors.Is(err, links.ErrSlugTaken) {
 			c.JSON(http.StatusConflict, errorBody("slug already taken"))
@@ -174,7 +252,7 @@ func (h *Handler) Update(c *gin.Context) {
 		return
 	}
 
-	err := h.service.Update(c.Request.Context(), uri.Slug, req.URL, req.IsActive)
+	err := h.service.Update(c.Request.Context(), uri.Slug, req.URL, req.IsActive, req.Password)
 	if err != nil {
 		if errors.Is(err, links.ErrLinkNotFound) {
 			c.JSON(http.StatusNotFound, errorBody("link not found"))

@@ -7,6 +7,7 @@ import (
 func RegisterRoutes(r *gin.Engine, h *Handler) {
 	r.GET("/redirect/:slug", h.Redirect)
 	r.HEAD("/redirect/:slug", h.Redirect)
+	r.POST("/redirect/:slug/unlock", h.Unlock)
 
 	links := r.Group("/links")
 	{

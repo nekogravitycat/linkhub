@@ -13,7 +13,10 @@ paths:
       tags:
         - Redirect
       summary: Redirect to the original URL
-      description: Redirects the user to the original URL associated with the provided slug.
+      description: >
+        Redirects the user to the original URL associated with the provided slug.
+        A password-protected link instead redirects to the public frontend's
+        password form at /_/unlock/{slug}; the target URL is never revealed.
       operationId: redirectLink
       parameters:
         - name: slug
@@ -24,9 +27,62 @@ paths:
             type: string
       responses:
         "302":
-          description: Redirects to the target URL.
+          description: >
+            Redirects to the target URL, or to /_/unlock/{slug} for a
+            password-protected link (Cache-Control no-store).
         "404":
           description: Link not found or inactive.
+
+  /redirect/{slug}/unlock:
+    post:
+      tags:
+        - Redirect
+      summary: Unlock a password-protected link
+      description: >
+        Called by the public frontend's password form. On the redirect domain
+        it is exposed as POST /_/api/unlock/{slug}, which nginx rate-limits to
+        5 requests/minute per client IP (burst 5) and answers with 429 beyond
+        that. Requires Content-Type application/json, so browsers cannot send
+        it cross-site without a CORS preflight. Responses are Cache-Control no-store.
+      operationId: unlockLink
+      parameters:
+        - name: slug
+          in: path
+          description: The slug of the short link.
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+      responses:
+        "200":
+          description: Correct password (or the link is not locked).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url:
+                    type: string
+                    format: uri
+                    example: "https://example.com"
+        "400":
+          description: Malformed JSON body.
+        "401":
+          description: Wrong password. Counted in the link's failed_unlocks_24h.
+        "404":
+          description: Link not found or inactive.
+        "415":
+          description: Content-Type is not application/json.
+        "500":
+          description: Internal server error.
 
   /links:
     get:
@@ -139,7 +195,7 @@ paths:
       tags:
         - Links
       summary: Update a link
-      description: Updates an existing link's URL or active status.
+      description: Updates an existing link's URL, active status, or password lock.
       operationId: updateLink
       parameters:
         - name: slug
@@ -206,6 +262,19 @@ components:
         is_active:
           type: boolean
           example: true
+        is_locked:
+          type: boolean
+          description: Whether visitors must enter a password. The password itself is never returned.
+          example: false
+        failed_unlocks_24h:
+          type: integer
+          description: Wrong-password attempts in roughly the last 24 hours. Kept in memory, so it resets when the server restarts. Always 0 for unlocked links.
+          example: 0
+        last_failed_unlock_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Time of the latest wrong-password attempt counted in failed_unlocks_24h.
         created_at:
           type: string
           format: date-time
@@ -228,6 +297,9 @@ components:
           format: uri
           description: The destination URL.
           example: "https://google.com"
+        password:
+          type: string
+          description: Optional. A non-empty value locks the link behind this password. No length policy is enforced.
 
     UpdateLinkRequest:
       type: object
@@ -241,6 +313,9 @@ components:
           type: boolean
           description: Activation status of the link.
           example: false
+        password:
+          type: string
+          description: Omit to keep the current lock, send "" to remove the lock, or any other value to set a new password.
 
     ListLinksResponse:
       type: object

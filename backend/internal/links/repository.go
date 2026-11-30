@@ -20,7 +20,7 @@ var (
 )
 
 type Repository interface {
-	Create(ctx context.Context, slug string, url string) error
+	Create(ctx context.Context, slug, url, passwordHash string) error
 	GetBySlug(ctx context.Context, slug string) (*Link, error)
 	Update(ctx context.Context, link *Link) error
 	Delete(ctx context.Context, slug string) error
@@ -39,10 +39,10 @@ func NewRepository(db *pgxpool.Pool) Repository {
 	}
 }
 
-func (r *repository) Create(ctx context.Context, slug string, url string) error {
+func (r *repository) Create(ctx context.Context, slug, url, passwordHash string) error {
 	query := r.sb.Insert("links").
-		Columns("slug", "url").
-		Values(slug, url)
+		Columns("slug", "url", "password_hash").
+		Values(slug, url, nullIfEmpty(passwordHash))
 
 	sqlStr, args, err := query.ToSql()
 	if err != nil {
@@ -64,7 +64,7 @@ func (r *repository) Create(ctx context.Context, slug string, url string) error 
 }
 
 func (r *repository) GetBySlug(ctx context.Context, slug string) (*Link, error) {
-	query := r.sb.Select("id", "slug", "url", "is_active", "created_at", "updated_at").
+	query := r.sb.Select("id", "slug", "url", "is_active", "COALESCE(password_hash, '')", "created_at", "updated_at").
 		From("links").
 		Where(sq.Eq{"slug": slug})
 
@@ -80,6 +80,7 @@ func (r *repository) GetBySlug(ctx context.Context, slug string) (*Link, error) 
 		&link.Slug,
 		&link.URL,
 		&link.IsActive,
+		&link.PasswordHash,
 		&link.CreatedAt,
 		&link.UpdatedAt,
 	)
@@ -99,6 +100,7 @@ func (r *repository) Update(ctx context.Context, link *Link) error {
 	query := r.sb.Update("links").
 		Set("url", link.URL).
 		Set("is_active", link.IsActive).
+		Set("password_hash", nullIfEmpty(link.PasswordHash)).
 		Where(sq.Eq{"slug": link.Slug})
 
 	sqlStr, args, err := query.ToSql()
@@ -116,6 +118,14 @@ func (r *repository) Update(ctx context.Context, link *Link) error {
 	}
 
 	return nil
+}
+
+// nullIfEmpty maps "" to SQL NULL so an unlocked link stores no hash at all.
+func nullIfEmpty(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }
 
 func (r *repository) Delete(ctx context.Context, slug string) error {
@@ -140,7 +150,7 @@ func (r *repository) Delete(ctx context.Context, slug string) error {
 }
 
 func (r *repository) List(ctx context.Context, opts ListOptions) ([]*Link, int64, error) {
-	baseQuery := r.sb.Select("id", "slug", "url", "is_active", "created_at", "updated_at").
+	baseQuery := r.sb.Select("id", "slug", "url", "is_active", "COALESCE(password_hash, '')", "created_at", "updated_at").
 		From("links")
 
 	if opts.IsActive != nil {
@@ -220,6 +230,7 @@ func (r *repository) List(ctx context.Context, opts ListOptions) ([]*Link, int64
 			&link.Slug,
 			&link.URL,
 			&link.IsActive,
+			&link.PasswordHash,
 			&link.CreatedAt,
 			&link.UpdatedAt,
 		)

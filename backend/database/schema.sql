@@ -17,9 +17,14 @@ CREATE TABLE IF NOT EXISTS links (
     slug TEXT NOT NULL UNIQUE,
     url TEXT NOT NULL,
     is_active BOOLEAN DEFAULT TRUE,
+    -- Argon2id PHC-encoded hash; NULL means the link is not password-protected.
+    password_hash TEXT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Migration for databases created before password-protected links existed.
+ALTER TABLE links ADD COLUMN IF NOT EXISTS password_hash TEXT NULL;
 
 -- =============================================
 -- Automation Logic (Triggers)

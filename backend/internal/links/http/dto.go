@@ -16,11 +16,24 @@ type BySlug struct {
 type CreateLinkRequest struct {
 	Slug string `json:"slug" binding:"required"`
 	URL  string `json:"url" binding:"required,url"`
+	// Password locks the link when non-empty. No length policy is enforced.
+	Password string `json:"password"`
 }
 
 type UpdateLinkRequest struct {
 	URL      *string `json:"url" binding:"omitempty,url"`
 	IsActive *bool   `json:"is_active"`
+	// Password: omitted leaves the lock unchanged, "" removes it, any other
+	// value sets a new password.
+	Password *string `json:"password"`
+}
+
+type UnlockRequest struct {
+	Password string `json:"password"`
+}
+
+type UnlockResponse struct {
+	URL string `json:"url"`
 }
 
 type ListRequest struct {
@@ -31,12 +44,17 @@ type ListRequest struct {
 }
 
 type LinkResponse struct {
-	ID        int64     `json:"id"`
-	Slug      string    `json:"slug"`
-	URL       string    `json:"url"`
-	IsActive  bool      `json:"is_active"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID       int64  `json:"id"`
+	Slug     string `json:"slug"`
+	URL      string `json:"url"`
+	IsActive bool   `json:"is_active"`
+	IsLocked bool   `json:"is_locked"`
+	// Wrong-password attempts in roughly the last 24h (in-memory; resets on
+	// restart). Only meaningful for locked links.
+	FailedUnlocks24h   int        `json:"failed_unlocks_24h"`
+	LastFailedUnlockAt *time.Time `json:"last_failed_unlock_at"`
+	CreatedAt          time.Time  `json:"created_at"`
+	UpdatedAt          time.Time  `json:"updated_at"`
 }
 
 type ListResponse struct {
