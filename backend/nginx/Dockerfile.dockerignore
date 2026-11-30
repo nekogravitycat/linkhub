@@ -1,0 +1,6 @@
+# Build context is the repository root; send only what the image needs.
+*
+!backend/nginx/nginx.conf
+!frontend
+frontend/node_modules
+frontend/dist
