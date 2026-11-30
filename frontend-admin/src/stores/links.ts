@@ -7,6 +7,10 @@ export interface Link {
   slug: string
   url: string
   is_active: boolean
+  is_locked: boolean
+  // Wrong-password attempts in roughly the last 24h (resets on server restart).
+  failed_unlocks_24h: number
+  last_failed_unlock_at: string | null
   created_at: string
   updated_at: string
 }
@@ -41,11 +45,13 @@ export const useLinksStore = defineStore("links", () => {
     }
   }
 
-  const createLink = async (slug: string, url: string) => {
-    await api.post("/links", { slug, url })
+  // A non-empty password locks the link.
+  const createLink = async (slug: string, url: string, password?: string) => {
+    await api.post("/links", password ? { slug, url, password } : { slug, url })
   }
 
-  const updateLink = async (slug: string, data: { url?: string; is_active?: boolean }) => {
+  // password: omitted keeps the current lock, "" removes it, any other value sets it.
+  const updateLink = async (slug: string, data: { url?: string; is_active?: boolean; password?: string }) => {
     await api.patch(`/links/${slug}`, data)
   }
 

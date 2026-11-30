@@ -30,6 +30,7 @@ import {
   Copy,
   ExternalLink,
   Filter,
+  Lock,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -278,7 +279,7 @@ const formatDate = (dateStr: string) => {
               </div>
             </TableHead>
             <TableHead class="hidden sm:table-cell">Target URL</TableHead>
-            <TableHead class="w-[100px]">Status</TableHead>
+            <TableHead class="w-[140px]">Status</TableHead>
             <TableHead
               class="hidden md:table-cell w-[150px] cursor-pointer hover:bg-muted/50 transition-colors select-none"
               @click="handleSort('created_at')"
@@ -334,9 +335,24 @@ const formatDate = (dateStr: string) => {
               {{ link.url }}
             </TableCell>
             <TableCell>
-              <Badge :variant="link.is_active ? 'default' : 'secondary'">
-                {{ link.is_active ? "Active" : "Inactive" }}
-              </Badge>
+              <div class="flex flex-wrap items-center gap-1">
+                <Badge :variant="link.is_active ? 'default' : 'secondary'">
+                  {{ link.is_active ? "Active" : "Inactive" }}
+                </Badge>
+                <Badge
+                  v-if="link.is_locked"
+                  :variant="link.failed_unlocks_24h > 0 ? 'destructive' : 'outline'"
+                  :title="
+                    link.failed_unlocks_24h > 0
+                      ? `Password protected · ${link.failed_unlocks_24h} failed unlock attempts in the last 24h`
+                      : 'Password protected'
+                  "
+                >
+                  <Lock />
+                  <span v-if="link.failed_unlocks_24h > 0">{{ link.failed_unlocks_24h }}</span>
+                  <span class="sr-only">Password protected</span>
+                </Badge>
+              </div>
             </TableCell>
             <TableCell class="hidden md:table-cell text-muted-foreground">
               {{ formatDate(link.created_at) }}
