@@ -27,10 +27,11 @@ The project follows a **Clean Architecture** pattern to ensure separation of con
 ├── internal/
 │   ├── api/             # Router setup and global middleware
 │   ├── config/          # Configuration loading
-│   ├── database/        # Database connection setup
+│   ├── database/        # Database connection setup and migration runner
 │   └── links/           # Link domain (Handler, Service, Repository, DTOs)
 ├── nginx/               # Nginx configuration templates
-├── database/            # Database initialization scripts and schema
+├── migrations/          # Schema migrations (golang-migrate), embedded in the binary
+├── database/            # Postgres init script (creates the test database)
 ├── tests/               # Integration tests
 └── docker-compose.yml   # Docker Compose definition
 ```
@@ -110,4 +111,48 @@ Nginx acts as the entry point and handles routing based on ports (or domains in 
 
 ## Database
 
-The database schema is automatically initialized using the scripts in the `database/` directory when the Postgres container starts for the first time.
+### Schema migrations
+
+The schema lives in [`migrations/`](migrations) as
+[golang-migrate](https://github.com/golang-migrate/migrate) migrations. They
+are embedded into the server binary and **applied automatically on startup**,
+so deploying a new image is all it takes to update the schema. The
+integration tests apply them to the test database in `TestMain`.
+
+Applied versions are recorded in the `schema_migrations` table. A Postgres
+advisory lock keeps concurrent startups from migrating at the same time.
+
+The `database/` directory only holds an init script that creates the test
+database when the Postgres container is first initialized.
+
+### Changing the schema
+
+Add a new pair of files with the next sequence number. Never edit a migration
+that has already been deployed.
+
+```bash
+# With the CLI (https://github.com/golang-migrate/migrate/tree/master/cmd/migrate):
+migrate create -ext sql -dir migrations -seq add_something
+# Or create migrations/00000N_add_something.up.sql and .down.sql by hand.
+```
+
+- Each file runs as a single implicit transaction, so a failing migration
+  leaves no partial changes. Statements that cannot run in a transaction
+  (e.g. `CREATE INDEX CONCURRENTLY`) need a migration of their own.
+- Prefer changes that the previous release can still run against (add a
+  nullable column before using it, drop a column only after no release reads
+  it), since the new schema is applied before the new code starts serving.
+
+### Recovering from a failed migration
+
+If a migration fails, golang-migrate marks the database **dirty** at that
+version and the server refuses to start, logging the version. Inspect and fix
+the schema by hand, then record the last version that is fully applied:
+
+```bash
+migrate -path migrations \
+  -database "pgx5://$POSTGRES_USER:$POSTGRES_PASSWORD@$POSTGRES_ADDR:$POSTGRES_PORT/$POSTGRES_DB" \
+  force <version>
+```
+
+Restart the server and it continues from there.

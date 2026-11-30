@@ -1,4 +1,4 @@
--- Minimal copy of backend/database/schema.sql, used only to seed the
+-- Minimal copy of the schema in backend/migrations, used only to seed the
 -- throwaway test-db in this integration test. Keep in sync by hand; it is
 -- deliberately not sourced from the real schema so this test has no
 -- dependency on the production database directory layout.

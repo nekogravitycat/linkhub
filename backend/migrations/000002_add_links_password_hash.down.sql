@@ -1,0 +1,1 @@
+ALTER TABLE links DROP COLUMN IF EXISTS password_hash;

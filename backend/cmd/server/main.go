@@ -40,6 +40,11 @@ func main() {
 		log.Fatalf("Failed to load config: %v", err)
 	}
 
+	// Apply pending schema migrations before anything touches the database.
+	if err := database.Migrate(cfg.DatabaseDSN); err != nil {
+		log.Fatalf("Failed to migrate database: %v", err)
+	}
+
 	// Connect Database
 	pool, err := database.New(ctx, cfg)
 	if err != nil {

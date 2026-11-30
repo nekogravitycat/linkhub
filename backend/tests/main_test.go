@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/joho/godotenv"
 	"github.com/nekogravitycat/linkhub/internal/config"
+	"github.com/nekogravitycat/linkhub/internal/database"
 )
 
 var testPool *pgxpool.Pool
@@ -42,7 +43,12 @@ func runTestMain(m *testing.M) error {
 		log.Fatal("Cannot run integration tests: TestDatabaseDSN not set (or constructed empty)")
 	}
 
-	// 2. Connect to Database
+	// 2. Bring the test database schema up to date
+	if err := database.Migrate(testDB); err != nil {
+		return fmt.Errorf("failed to migrate test database: %w", err)
+	}
+
+	// 3. Connect to Database
 	poolConfig, err := pgxpool.ParseConfig(testDB)
 	if err != nil {
 		return fmt.Errorf("unable to parse database config: %w", err)
@@ -58,10 +64,10 @@ func runTestMain(m *testing.M) error {
 		return fmt.Errorf("unable to ping database: %w", err)
 	}
 
-	// 3. Run Tests
+	// 4. Run Tests
 	code := m.Run()
 
-	// 4. Cleanup
+	// 5. Cleanup
 	if err := clearDatabase(ctx, testPool); err != nil {
 		log.Printf("failed to clear database: %v\n", err)
 	}
