@@ -2,6 +2,7 @@ package http
 
 import (
 	"errors"
+	"net/url"
 	"regexp"
 	"strings"
 	"time"
@@ -69,6 +70,9 @@ func (r *CreateLinkRequest) Validate() error {
 	if len(r.URL) > 2048 {
 		return errors.New("url is too long (max 2048 chars)")
 	}
+	if err := ValidateTargetURL(r.URL); err != nil {
+		return err
+	}
 	if r.Slug != "" {
 		return ValidateSlug(r.Slug)
 	}
@@ -82,6 +86,9 @@ func (r *UpdateLinkRequest) Validate() error {
 		}
 		if len(*r.URL) > 2048 {
 			return errors.New("url is too long (max 2048 chars)")
+		}
+		if err := ValidateTargetURL(*r.URL); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -106,6 +113,23 @@ func (r *ListRequest) Validate() error {
 		if len(r.Keyword) > 64 {
 			return errors.New("keyword is too long (max 64 chars)")
 		}
+	}
+	return nil
+}
+
+// ValidateTargetURL only allows absolute http(s) URLs with a host. The
+// binding's "url" rule alone accepts any scheme, including javascript: and
+// data:, which the unlock page would run in the redirect domain's origin.
+func ValidateTargetURL(raw string) error {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return errors.New("url is invalid")
+	}
+	if scheme := strings.ToLower(u.Scheme); scheme != "http" && scheme != "https" {
+		return errors.New("url must start with http:// or https://")
+	}
+	if u.Host == "" {
+		return errors.New("url must include a host")
 	}
 	return nil
 }

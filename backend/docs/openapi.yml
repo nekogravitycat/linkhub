@@ -295,7 +295,7 @@ components:
         url:
           type: string
           format: uri
-          description: The destination URL.
+          description: The destination URL. Must be an absolute http:// or https:// URL with a host.
           example: "https://google.com"
         password:
           type: string
@@ -307,7 +307,7 @@ components:
         url:
           type: string
           format: uri
-          description: The new destination URL.
+          description: The new destination URL. Must be an absolute http:// or https:// URL with a host.
           example: "https://bing.com"
         is_active:
           type: boolean

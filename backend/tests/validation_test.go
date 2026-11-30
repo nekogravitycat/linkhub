@@ -38,6 +38,37 @@ func TestValidateSlug(t *testing.T) {
 	}
 }
 
+func TestValidateTargetURL(t *testing.T) {
+	tests := []struct {
+		url     string
+		wantErr bool
+	}{
+		{"https://example.com", false},
+		{"http://example.com/path?q=1#frag", false},
+		{"HTTPS://EXAMPLE.COM", false},
+		{"javascript:alert(1)", true},
+		{"JavaScript:alert(1)", true},
+		{"data:text/html,<script>alert(1)</script>", true},
+		{"vbscript:msgbox(1)", true},
+		{"ftp://example.com", true},
+		{"mailto:a@example.com", true},
+		{"https://", true},
+		{"https:///path-only", true},
+		{"//example.com", true},
+		{"/relative", true},
+		{"http://[::1", true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.url, func(t *testing.T) {
+			err := lhttp.ValidateTargetURL(tt.url)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("ValidateTargetURL(%q) error = %v, wantErr %v", tt.url, err, tt.wantErr)
+			}
+		})
+	}
+}
+
 func TestCreateLinkRequest_Validate(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -73,6 +104,14 @@ func TestCreateLinkRequest_Validate(t *testing.T) {
 			req: lhttp.CreateLinkRequest{
 				Slug: "invalid slug",
 				URL:  "https://example.com",
+			},
+			wantErr: true,
+		},
+		{
+			name: "javascript url",
+			req: lhttp.CreateLinkRequest{
+				Slug: "valid-slug",
+				URL:  "javascript:alert(1)",
 			},
 			wantErr: true,
 		},
@@ -123,6 +162,13 @@ func TestUpdateLinkRequest_Validate(t *testing.T) {
 			req: lhttp.UpdateLinkRequest{
 				URL:      ptrString(""),
 				IsActive: ptrBool(true),
+			},
+			wantErr: true,
+		},
+		{
+			name: "data url",
+			req: lhttp.UpdateLinkRequest{
+				URL: ptrString("data:text/html,hi"),
 			},
 			wantErr: true,
 		},
