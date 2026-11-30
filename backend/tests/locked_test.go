@@ -65,14 +65,14 @@ func TestHTTP_LockedLink(t *testing.T) {
 	}
 
 	for _, method := range []string{"GET", "HEAD"} {
-		t.Run(method+" redirects to the unlock page without revealing target", func(t *testing.T) {
+		t.Run(method+" answers 401 without revealing target", func(t *testing.T) {
 			slug := newLocked(t, strings.ToLower(method), "pw")
 			w := httptest.NewRecorder()
 			req, _ := http.NewRequest(method, "/redirect/"+slug, nil)
 			r.ServeHTTP(w, req)
 
-			assert.Equal(t, http.StatusFound, w.Code)
-			assert.Equal(t, "/_/unlock/"+slug, w.Header().Get("Location"))
+			assert.Equal(t, http.StatusUnauthorized, w.Code)
+			assert.Empty(t, w.Header().Get("Location"))
 			assert.Equal(t, "no-store", w.Header().Get("Cache-Control"))
 			assert.NotContains(t, w.Body.String(), "secret.example.org")
 		})

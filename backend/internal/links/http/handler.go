@@ -9,11 +9,6 @@ import (
 	"github.com/nekogravitycat/linkhub/internal/links"
 )
 
-// UnlockPagePath is where the public frontend (frontend/) serves its password
-// form on the redirect domain. The "/_/" prefix can never collide with a slug,
-// because slugs cannot contain "/".
-const UnlockPagePath = "/_/unlock/"
-
 type Handler struct {
 	service links.Service
 }
@@ -52,10 +47,11 @@ func (h *Handler) Redirect(c *gin.Context) {
 	}
 
 	if link.IsLocked() {
-		// Send the visitor to the frontend's password form. The target URL is
-		// only ever revealed by a successful Unlock.
+		// nginx answers this 401 with the public frontend's password form
+		// (error_page), so the visitor stays on /<slug> with no extra redirect.
+		// The target URL is only ever revealed by a successful Unlock.
 		c.Header("Cache-Control", "no-store")
-		c.Redirect(http.StatusFound, UnlockPagePath+link.Slug)
+		c.AbortWithStatus(http.StatusUnauthorized)
 		return
 	}
 

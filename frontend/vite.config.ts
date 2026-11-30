@@ -1,6 +1,4 @@
 import tailwindcss from "@tailwindcss/vite"
-import vue from "@vitejs/plugin-vue"
-import path from "node:path"
 import { type Plugin, defineConfig } from "vite"
 
 // Content-Security-Policy for the built pages. It is a <meta> tag rather than
@@ -10,8 +8,7 @@ import { type Plugin, defineConfig } from "vite"
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
-  // reka-ui and Vue style bindings set inline style attributes.
-  "style-src 'self' 'unsafe-inline'",
+  "style-src 'self'",
   "img-src 'self' data:",
   "connect-src 'self'",
   "object-src 'none'",
@@ -28,15 +25,32 @@ function cspMeta(): Plugin {
   }
 }
 
+// Dev-only: mirror nginx, which answers a locked /<slug> with unlock.html.
+// Every /<slug> shows the form here; the backend decides on submit.
+function shortLinkPages(): Plugin {
+  return {
+    name: "linkhub-short-link-pages",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        if (req.url && /^\/[a-zA-Z0-9_-]+(\?.*)?$/.test(req.url)) req.url = "/_/unlock.html"
+        next()
+      })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   // Served by nginx under /_/ on the redirect domain. Slugs cannot contain "/",
   // so nothing under /_/ can collide with a short link.
   base: "/_/",
-  plugins: [vue(), tailwindcss(), cspMeta()],
-  resolve: {
-    alias: {
-      "@": path.resolve(import.meta.dirname, "./src"),
+  plugins: [tailwindcss(), cspMeta(), shortLinkPages()],
+  build: {
+    // Each page is a separate HTML file that nginx serves as an error page:
+    // 401 (locked link) -> unlock.html, 404 -> 404.html, 429 -> 429.html.
+    rollupOptions: {
+      input: ["unlock.html", "404.html", "429.html"],
     },
   },
   server: {

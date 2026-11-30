@@ -15,8 +15,9 @@ paths:
       summary: Redirect to the original URL
       description: >
         Redirects the user to the original URL associated with the provided slug.
-        A password-protected link instead redirects to the public frontend's
-        password form at /_/unlock/{slug}; the target URL is never revealed.
+        A password-protected link instead answers 401, which nginx serves as
+        the public frontend's password form at the same URL; the target URL is
+        never revealed.
       operationId: redirectLink
       parameters:
         - name: slug
@@ -27,9 +28,11 @@ paths:
             type: string
       responses:
         "302":
+          description: Redirects to the target URL.
+        "401":
           description: >
-            Redirects to the target URL, or to /_/unlock/{slug} for a
-            password-protected link (Cache-Control no-store).
+            The link is password-protected (Cache-Control no-store, empty body).
+            On the redirect domain nginx replaces this with the password form.
         "404":
           description: Link not found or inactive.
 

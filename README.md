@@ -14,7 +14,7 @@ LinkHub is a modern, high-performance URL shortener service featuring a Go (Gola
 
 - **Backend**: Go (Gin), PostgreSQL, Nginx.
 - **Frontend (admin)**: Vue 3, Vite, Pinia, Tailwind CSS (`frontend-admin/`).
-- **Frontend (public)**: Vue 3, Vite, Tailwind CSS, shadcn-vue (`frontend/`). The password form, 404 and rate-limit pages shown on the redirect domain. Baked into the nginx image; see [frontend/README.md](frontend/README.md).
+- **Frontend (public)**: Static HTML, a little TypeScript, Vite, Tailwind CSS (`frontend/`). The password form, 404 and rate-limit pages shown on the redirect domain. Baked into the nginx image; see [frontend/README.md](frontend/README.md).
 
 ## Deployment
 
