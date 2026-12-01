@@ -36,7 +36,7 @@ import {
   Plus,
   Search,
   Trash2,
-} from "lucide-vue-next"
+} from "@lucide/vue"
 import { storeToRefs } from "pinia"
 import { computed, onMounted, ref, watch } from "vue"
 import { toast } from "vue-sonner"

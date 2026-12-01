@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { useAppHaptics } from "@/composables/useAppHaptics"
 import { type Link, useLinksStore } from "@/stores/links"
-import { Eye, EyeOff } from "lucide-vue-next"
+import { Eye, EyeOff } from "@lucide/vue"
 import { computed, ref, watch } from "vue"
 import { toast } from "vue-sonner"
 
