@@ -70,13 +70,13 @@ To build and deploy the frontend:
 3.  Install dependencies:
 
     ```bash
-    npm install
+    pnpm install
     ```
 
-4.  Build the project (or run `npm run dev` for local development):
+4.  Build the project (or run `pnpm dev` for local development):
 
     ```bash
-    npm run build
+    pnpm build
     ```
 
 5.  Serve the `dist` directory using your preferred web server (e.g., Nginx, Apache, Caddy, or a simple static file server).

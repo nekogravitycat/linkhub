@@ -64,9 +64,9 @@ frontend-admin/
     pnpm dev
     ```
 
-2.  **Linting & Formatting**:
+2.  **Type-checking & Formatting**:
     ```bash
-    pnpm lint
+    pnpm type-check
     pnpm format
     ```
 
