@@ -38,7 +38,7 @@ import {
   Trash2,
 } from "@lucide/vue"
 import { storeToRefs } from "pinia"
-import { computed, onMounted, ref, watch } from "vue"
+import { computed, onMounted, ref } from "vue"
 import { toast } from "vue-sonner"
 
 const { hapticError, hapticSuccess, hapticNudge } = useAppHaptics()
